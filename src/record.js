@@ -18,8 +18,14 @@ async function loadVoice() {
   const ac = new OfflineAudioContext(1, 1, 48000);
   let at = 0.4;
   const lines = [];
-  for (const line of await res.json()) {
-    const buffer = await ac.decodeAudioData(await (await fetch(`/voice/${line.file}`)).arrayBuffer());
+  const script = await res.json();
+  const decode = async (file) => ac.decodeAudioData(await (await fetch(`/voice/${file}`)).arrayBuffer());
+  if (script.cues) { // one recording with a start and end time for each caption
+    const buffer = await decode(script.file);
+    return script.cues.map((c, i) => ({ text: c.text, at: at + c.start, seconds: c.end - c.start, buffer: i ? null : buffer, playAt: at }));
+  }
+  for (const line of script) {
+    const buffer = await decode(line.file);
     const d = buffer.getChannelData(0);
     let end = d.length - 1;
     while (end > 0 && Math.abs(d[end]) < 0.01) end--; // ignore trailing silence
@@ -49,11 +55,11 @@ function drawCaption(ctx, voice, t) {
 async function soundtrack(frames, voice) {
   const ac = new OfflineAudioContext(2, 48000 * TOTAL, 48000);
   const sounds = createSounds(ac, voice.length ? 0.28 : 1); // game sounds sit under the voice
-  for (const l of voice) {
+  for (const l of voice.filter((v) => v.buffer)) {
     const src = ac.createBufferSource();
     src.buffer = l.buffer;
     src.connect(ac.destination);
-    src.start(l.at);
+    src.start(l.playAt ?? l.at);
   }
   for (let t = 0; t < TOTAL;) {
     const { game } = frames[Math.max(0, Math.floor((t - INTRO_SECONDS) * FPS))];
