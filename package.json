@@ -1,0 +1,18 @@
+{
+  "name": "bengaluru-bike-runner",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host localhost --port 5173 --strictPort"
+  },
+  "dependencies": {
+    "@mapplsworld/immersive": "0.2.0",
+    "@mapplsworld/maps-gl": "1.7.1",
+    "@mapplsworld/sdk": "2.1.0",
+    "mediabunny": "1.66.8",
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "vite": "8.4.5"
+  }
+}

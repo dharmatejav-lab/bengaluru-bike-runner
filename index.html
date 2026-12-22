@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap">
+  <title>Bengaluru Bike Runner: Gate 1 and 2 proof</title>
+  <link rel="icon" href="data:,">
+  <style>
+    html, body { margin: 0; height: 100%; background: #101214; color: #eee; font: 13px system-ui, sans-serif; }
+    #world, #overlay { position: fixed; inset: 0; width: 100%; height: 100%; }
+    #overlay { pointer-events: none; z-index: 2; }
+    /* top-right, so the MAPPLS mark in the bottom-left stays clear */
+    #panel { position: fixed; top: 8px; right: 8px; z-index: 3; width: 300px; max-height: 75%; overflow: auto;
+             background: rgba(0,0,0,.78); padding: 10px; border-radius: 8px; }
+    input, select, button { font: inherit; margin: 2px 0; }
+    input, select { width: 100%; box-sizing: border-box; }
+    pre { white-space: pre-wrap; margin: 6px 0 0; font-size: 11px; }
+    [hidden] { display: none !important; }
+    #start { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; overflow: auto; background: #faf6ee; color: #161616; }
+    #start main { width: min(520px, 90vw); display: grid; gap: 16px; padding: 24px 0; }
+    #start img { width: 210px; }
+    #start h1 { margin: 0; font: 600 52px/1.02 'Cormorant Garamond', Georgia, serif; border-bottom: 3px solid #161616; padding-bottom: 14px; }
+    #start h1 em { color: #fe710c; font-style: normal; }
+    #start p { margin: 0; }
+    #start .sub { font-size: 15px; }
+    #start .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    #start .field, #start legend { font-weight: 700; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; }
+    #start select, #key { display: block; margin-top: 6px; padding: 10px; border: 1.5px solid #161616; border-radius: 0; background: #fff; color: #161616; text-transform: none; font-size: 14px; }
+    .seg { border: 0; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); }
+    .seg input { position: absolute; opacity: 0; width: 1px; }
+    .seg span { display: block; text-align: center; padding: 11px; border: 1.5px solid #161616; margin-right: -1.5px; background: #fff; cursor: pointer; font-size: 14px; }
+    .seg input:checked + span { background: #161616; color: #faf6ee; }
+    .seg input:focus-visible + span { outline: 3px solid #fe710c; }
+    #run { background: #fe710c; color: #161616; border: 0; padding: 15px; font-weight: 700; font-size: 16px; cursor: pointer; }
+    #start .credit, #msg { font-size: 12px; color: #555; }
+    #start a { color: inherit; }
+    #start, #start select, #start input, #start button { font-family: Inter, system-ui, sans-serif; }
+    #start .field, #start legend { font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 500; }
+  </style>
+</head>
+<body>
+  <div id="world"></div>
+  <canvas id="overlay"></canvas>
+  <a href="https://mappls.world" target="_blank" rel="noopener" style="position:fixed;left:8px;bottom:8px;z-index:4;background:rgba(255,255,255,.88);color:#222;font-weight:700;padding:4px 8px;text-decoration:none">Maps by © MAPPLS</a>
+  <div id="start">
+    <main>
+      <img src="/logos/dharmalabs.png" alt="Dharma Labs">
+      <h1>Bengaluru <em>Bike</em> Runner</h1>
+      <p class="sub">Ride real Bengaluru roads in 3D. Dodge autos, jump barricades, collect coins.</p>
+      <div class="row">
+        <label class="field">From <select id="spot"></select></label>
+        <label class="field">To <select id="to"></select></label>
+      </div>
+      <fieldset class="seg"><legend>Time of day</legend><label><input type="radio" name="time" value="day" checked><span>Morning</span></label><label><input type="radio" name="time" value="sunset"><span>Evening</span></label><label><input type="radio" name="time" value="night"><span>Night</span></label></fieldset>
+      <button id="run">Start game</button>
+      <p id="msg">Arrows or WASD · Space jump · H horn · P pause · R restart · M mute · F frame rate</p>
+      <p class="credit">Maps by <a href="https://mappls.world" target="_blank" rel="noopener">© MAPPLS</a>. Not affiliated with or endorsed by Mappls.</p>
+    </main>
+  </div>
+  <div id="panel" hidden>
+    <b>Gate 1 and 2 proof</b>
+    <button id="play" disabled>Play again</button>
+    <button id="record" disabled>Record MP4</button>
+    <div>Arrows or WASD, Space jump, R restart, M mute</div>
+    <pre id="out"></pre>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
