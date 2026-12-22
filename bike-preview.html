@@ -1,11 +1,16 @@
-<!doctype html><meta charset="utf-8"><title>Model preview</title><body style="margin:0;background:#55585c"><canvas id="c" width="840" height="800"></canvas>
+<!doctype html><meta charset="utf-8"><title>3D layer preview</title><link rel="icon" href="data:,"><body style="margin:0;background:#b7a68c">
 <script type="module">
-import { renderBike } from '/src/bike3d.js';
-const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.font = '12px sans-serif';
-const names = ['indian-auto-rickshaw', 'auto-rickshaw', 'classic-indian-sedan-car', 'low-poly-black-car', 'low-poly-taxi'];
-for (const [row, n] of names.entries()) for (const [col, yaw] of [0, 90].entries()) {
-  ctx.drawImage((await renderBike(`/models/${n}.glb`, yaw)).image, col * 160, row * 160, 160, 160);
-  ctx.fillText(`${n} ${yaw}`, col * 160 + 4, row * 160 + 156);
-}
+import { createWorld } from '/src/world3d.js';
+import { newGame } from '/src/game.js';
+import { newSceneState } from '/src/scene.js';
+const world = await createWorld();
+world.setTime('day');
+const M = 111320;
+const track = { at: (s, r = 0) => ({ lng: r / M, lat: s / M, heading: 0 }) };
+const view = { groundHeightAt: () => 0, getCamera: () => ({ position: { lng: 0, lat: (30 - 7.46) / M, altitudeM: 3.86 }, heading: 0, pitch: -16, fovDeg: 50 }), worldToScreen: () => ({ x: 0, y: 0 }) };
+const game = newGame([{ type: 'coin', s: 40, lane: 1 }]);
+game.s = 30;
+const canvas = world.render(view, track, game, newSceneState(), innerWidth, innerHeight, 0);
+document.body.append(canvas);
 document.title = 'done';
 </script>

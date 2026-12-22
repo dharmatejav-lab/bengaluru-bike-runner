@@ -226,3 +226,4 @@ on('run', async () => {
 on('play', () => { sounds?.stopEngine(); play(); });
 on('record', makeVideo);
 show();
+if (import.meta.env.DEV && location.search.includes('bench')) import('./bench.js');

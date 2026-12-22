@@ -19,3 +19,7 @@ Keep the MAPPLS mark (bottom-left) uncovered. It is a key term.
 - 3D models in `public/`: supplied by the project owner as CC0; source pages are not recorded here.
 - Sounds: synthesised with Web Audio (`src/sound.js`). No samples.
 - Maps by © MAPPLS. Not affiliated with or endorsed by Mappls.
+
+## Frame rate
+- Open http://localhost:5173/?bench to start a ride and measure it.
+- 2026-12-23: 58 to 60 FPS on a GTX 1650 (Chrome), 36 to 45 FPS on Intel UHD 630.
