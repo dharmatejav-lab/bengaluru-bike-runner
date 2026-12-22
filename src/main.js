@@ -1,6 +1,6 @@
 import { ImmersiveView, isSupported, version } from '@mapplsworld/immersive';
 import { MapplsClient, decodePolylineToLngLat } from '@mapplsworld/sdk';
-import { buildTrack } from './lanes.js';
+import { buildTrack, fromStraight } from './lanes.js';
 import { createSounds, EVENT_SOUND } from './sound.js';
 import { newGame, press, tick, randomCourse, speedAt } from './game.js';
 import { addEvents, aim, cameraAt, drawHud, drawPopups, newSceneState } from './scene.js';
@@ -32,8 +32,9 @@ const fail = (where, e) => {
 for (const name of Object.keys(PLACES)) { $('spot').add(new Option(name)); $('to').add(new Option(name)); }
 $('spot').value = 'Indiranagar, 100 Feet Road';
 $('to').value = 'Koramangala, 80 Feet Road';
-const logos = [...document.querySelectorAll('#start img')];
-const shownLogos = () => logos.filter((i) => i.complete && i.naturalWidth);
+// in the game, the light-text version of the logo sits on a see-through backing
+const hudLogo = Object.assign(new Image(), { src: '/logos/dharmalabs-light.png' });
+const shownLogos = () => [hudLogo].filter((i) => i.complete && i.naturalWidth);
 // The key comes from .env.local only: it is never typed into the page or written in the code.
 const key = import.meta.env.VITE_MAPPLS_KEY ?? '';
 if (!key) $('msg').textContent = 'No key found: add VITE_MAPPLS_KEY to .env.local';
@@ -67,13 +68,12 @@ async function load() {
   view = new ImmersiveView('world', {
     apiKey: key, baseUrl: BASE, lighting: timeOfDay(), weather: 'clear', quality: 'low', maxPixelRatio: 1,
     camera: { lookAt: spot, distanceM: 250, heading: 0, pitch: -30 },
-    credit: { position: 'bottom-left' }, interactive: false,
+    credit: { position: 'bottom-left' }, interactive: false, collision: false, // or the map nudges our camera near buildings
   });
   view.on('move', () => { movedAt = performance.now(); drawLayers(); });
   view.on('error', (e) => fail(`engine ${e.layer ?? ''}`, e));
   view.setLayerVisible('life', false); // the engine's own traffic is not part of the game
   view.setLayerVisible('labels', false);
-  await view.whenSettled({ timeoutMs: 20000 });
   const road = (await view.standOnRoad(spot, { eyeM: 3, reachM: 200, timeoutMs: 15000 }))?.road;
   if (!road) return fail('road', 'none found here');
 
@@ -83,13 +83,13 @@ async function load() {
     destination: PLACES[$('to').value],
     profile: 'bike', alternatives: false,
   });
-  track = buildTrack(decodePolylineToLngLat(answer.routes[0].geometry, 6));
+  track = fromStraight(buildTrack(decodePolylineToLngLat(answer.routes[0].geometry, 6)));
   report.route = { metres: Math.round(track.length) };
 
   world.setTime(timeOfDay());
   aim(view, track, 0, 0);
   for (let s = 100; s <= 600; s += 100) view.prefetch(cameraAt(view, track, s, 0)).catch(() => {});
-  await view.whenSettled({ timeoutMs: 20000 });
+  await view.whenSettled({ timeoutMs: 25000 }); // start only once the road is drawn
   $('start').hidden = true;
   $('play').disabled = $('record').disabled = false;
   report.status = 'ready';
@@ -141,6 +141,7 @@ function drawLayers() {
   if (!game || recording) return;
   const time = performance.now() / 1000;
   world.render(view, track, game, scene, innerWidth, innerHeight, time);
+  report.offsetPx = +world.offsetPx(view, track, game).toFixed(1); // measured on the frame just drawn
   const dpr = devicePixelRatio || 1;
   if (canvas.width !== Math.round(innerWidth * dpr) || canvas.height !== Math.round(innerHeight * dpr)) {
     canvas.width = Math.round(innerWidth * dpr);

@@ -56,3 +56,16 @@ export function sharpestBend(track, spanM = 40, fromM = 50) {
   }
   return best;
 }
+
+// Skips a turn or junction at the very start: the ride begins where the next `span` metres run straight.
+export function fromStraight(track, span = 60, maxTurn = 12, limit = 400) {
+  for (let s0 = 0; s0 <= limit && s0 + span < track.length; s0 += 5) {
+    const start = track.headingAt(s0);
+    let straight = true;
+    for (let d = 5; d <= span; d += 5) if (Math.abs(turnDeg(start, track.headingAt(s0 + d))) > maxTurn) straight = false;
+    if (straight) {
+      return { startS: s0, length: track.length - s0, at: (s, right) => track.at(s + s0, right), headingAt: (s, window) => track.headingAt(s + s0, window) };
+    }
+  }
+  return track;
+}

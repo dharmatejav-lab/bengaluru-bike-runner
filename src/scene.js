@@ -24,8 +24,13 @@ function steadyAlt(value) {
 }
 
 export function cameraAt(view, track, s, lane, wobble = 0) {
-  const p = track.at(s + 6, lane * LANE_M * 0.6);
-  return { lookAt: { lng: p.lng, lat: p.lat, altitudeM: steadyAlt(view.groundHeightAt(p.lng, p.lat)) }, distanceM: 14, heading: track.headingAt(s + 6, 16), pitch: -16 + wobble };
+  const bike = track.at(s, lane * LANE_M * 0.6);
+  const heading = track.headingAt(s + 6, 16);
+  // Look 6 m straight ahead of the bike, not along the route, so a sharp turn cannot push it off-screen.
+  const h = (heading * Math.PI) / 180;
+  const lat = bike.lat + (6 * Math.cos(h)) / 111320;
+  const lng = bike.lng + (6 * Math.sin(h)) / (111320 * Math.cos((bike.lat * Math.PI) / 180));
+  return { lookAt: { lng, lat, altitudeM: steadyAlt(view.groundHeightAt(lng, lat)) }, distanceM: 14, heading, pitch: -16 + wobble };
 }
 
 export function aim(view, track, s, lane, scene, time = 0) {
@@ -66,8 +71,10 @@ export function drawHud(ctx, game, width, heightPx, { restartHint, logos = [], b
     const h = 66 * u;
     const w = (h * img.naturalWidth) / img.naturalHeight;
     right -= w + 16 * u;
-    ctx.fillStyle = 'rgba(255,255,255,.92)';
-    ctx.fillRect(right, 30 * u, w + 16 * u, h + 16 * u);
+    ctx.fillStyle = 'rgba(20,16,12,.45)';
+    ctx.beginPath();
+    ctx.roundRect(right - 6 * u, 28 * u, w + 28 * u, h + 20 * u, 18 * u);
+    ctx.fill();
     ctx.drawImage(img, right + 8 * u, 38 * u, w, h);
     right -= 12 * u;
   }

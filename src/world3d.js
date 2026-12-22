@@ -172,8 +172,30 @@ export async function createWorld() {
   scene.add(rig, bikeShadow);
   const live = new Map(); // key -> object on screen
 
+  // Now and then the map reports a camera one step ahead of the picture it has drawn. When our bike does not
+  // land where the map puts the same point, draw this frame with the previous camera instead.
+  let lastCamera = null;
   function render(view, track, game, state, width, heightPx, time) {
-    const cam = view.getCamera();
+    const now = view.getCamera();
+    const out = draw(now, view, track, game, state, width, heightPx, time);
+    if (lastCamera && mismatch(view, track, game, width, heightPx) > 8) {
+      draw(lastCamera, view, track, game, state, width, heightPx, time);
+      if (mismatch(view, track, game, width, heightPx) <= 8) return out;
+      draw(now, view, track, game, state, width, heightPx, time);
+    }
+    lastCamera = now;
+    return out;
+  }
+
+  // Pixels between the bike as our camera draws it and where the map puts the same point.
+  function mismatch(view, track, game, width, heightPx) {
+    const p = track.at(game.s, game.lane * LANE_M);
+    const theirs = view.worldToScreen({ lng: p.lng, lat: p.lat, altitudeM: view.groundHeightAt(p.lng, p.lat) + height(game) });
+    const mine = rig.position.clone().project(camera);
+    return Math.hypot(((mine.x + 1) / 2) * width - theirs.x, ((1 - mine.y) / 2) * heightPx - theirs.y);
+  }
+
+  function draw(cam, view, track, game, state, width, heightPx, time) {
     const origin = cam.position;
     const kx = 111320 * Math.cos(origin.lat * RAD);
     const place = (object, s, right, up = 0) => {
@@ -228,6 +250,7 @@ export async function createWorld() {
   return {
     render,
     canvas: renderer.domElement,
+    offsetPx: (view, track, game) => mismatch(view, track, game, innerWidth, innerHeight),
     setTime(name) {
       const [c, i, a, ai] = LIGHT[name] ?? LIGHT.day;
       sun.color.set(c); sun.intensity = i; sky.color.set(a); sky.intensity = ai;

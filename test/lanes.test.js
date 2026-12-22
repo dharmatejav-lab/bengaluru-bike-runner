@@ -39,3 +39,11 @@ test('heading turns smoothly and the bend is found', () => {
   const bend = sharpestBend(track);
   assert.ok(bend.s > 100 && bend.s < 180 && bend.turn > 40, JSON.stringify(bend));
 });
+
+test('a ride skips a sharp turn at the start of the route', async () => {
+  const { fromStraight } = await import('../src/lanes.js');
+  const bent = buildTrack([[0, 0], [20, 0], [20, 300]].map(ll)); // 20 m east, then north
+  const ride = fromStraight(bent);
+  assert.ok(ride.startS >= 20 && ride.startS <= 40, String(ride.startS));
+  assert.ok(Math.abs(turnDeg(0, ride.headingAt(0))) < 12);
+});
