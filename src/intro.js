@@ -33,7 +33,7 @@ export function drawIntro(ctx, t, width) {
   ctx.font = `600 140px ${HEAD}`;
   ctx.fillText('Bengaluru', width / 2, 440);
   ctx.font = `600 46px ${UI}`;
-  ctx.fillText('I built a 3D game', width / 2, 530);
+  ctx.fillText('I built a bike game', width / 2, 530);
   ctx.fillText('on Indiranagar roads.', width / 2, 592);
   ctx.restore();
 }

@@ -13,6 +13,15 @@ const result = { gpu: info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : 'un
 await sleep(1000);
 document.getElementById('run').click();
 for (let i = 0; i < 60 && window.__report.status !== 'ready' && !window.__report.errors.length; i++) await sleep(1000);
+if (location.search.includes('record')) { // ?bench&record renders the video by itself
+  document.getElementById('record').click();
+  for (let i = 0; i < 1800 && !window.__report.video?.savedTo && !window.__report.errors.length; i++) {
+    await sleep(1000);
+    box.textContent = String(window.__report.video);
+  }
+  await fetch('/__bench', { method: 'POST', body: JSON.stringify({ gpu: result.gpu, video: window.__report.video, errors: window.__report.errors }) });
+  box.remove();
+} else {
 for (let run = 0; run < 4; run++) {
   key('r');
   await sleep(run ? 200 : 2000);
@@ -27,3 +36,4 @@ for (let run = 0; run < 4; run++) {
 Object.assign(result, { view: [innerWidth, innerHeight], offsetPx: window.__report.offsetPx, errors: window.__report.errors, visible: document.visibilityState });
 box.textContent = JSON.stringify(result, null, 1);
 await fetch('/__bench', { method: 'POST', body: JSON.stringify(result) });
+}

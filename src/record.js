@@ -11,9 +11,50 @@ const FPS = 30;
 const TOTAL = INTRO_SECONDS + DEMO_SECONDS;
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function soundtrack(frames) {
+// Optional voiceover (public/voice/): lines play one after another, so each caption matches its own audio.
+async function loadVoice() {
+  const res = await fetch('/voice/lines.json').catch(() => null);
+  if (!res?.ok || !res.headers.get('content-type')?.includes('json')) return [];
+  const ac = new OfflineAudioContext(1, 1, 48000);
+  let at = 0.4;
+  const lines = [];
+  for (const line of await res.json()) {
+    const buffer = await ac.decodeAudioData(await (await fetch(`/voice/${line.file}`)).arrayBuffer());
+    const d = buffer.getChannelData(0);
+    let end = d.length - 1;
+    while (end > 0 && Math.abs(d[end]) < 0.01) end--; // ignore trailing silence
+    const seconds = end / buffer.sampleRate;
+    lines.push({ text: line.text, buffer, at, seconds });
+    at += seconds + (/[.]$/.test(line.text) ? 0.55 : 0.15);
+  }
+  return lines;
+}
+
+function drawCaption(ctx, voice, t) {
+  const i = voice.findIndex((l, k) => t >= l.at && t < (voice[k + 1]?.at ?? l.at + l.seconds + 0.8));
+  if (i < 0) return;
+  ctx.save();
+  ctx.font = '800 52px Inter, system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  const w = ctx.measureText(voice[i].text).width;
+  ctx.fillStyle = 'rgba(15,12,10,.74)';
+  ctx.beginPath();
+  ctx.roundRect((W - w) / 2 - 28, H - 236, w + 56, 92, 18);
+  ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.fillText(voice[i].text, W / 2, H - 172);
+  ctx.restore();
+}
+
+async function soundtrack(frames, voice) {
   const ac = new OfflineAudioContext(2, 48000 * TOTAL, 48000);
-  const sounds = createSounds(ac, 1);
+  const sounds = createSounds(ac, voice.length ? 0.28 : 1); // game sounds sit under the voice
+  for (const l of voice) {
+    const src = ac.createBufferSource();
+    src.buffer = l.buffer;
+    src.connect(ac.destination);
+    src.start(l.at);
+  }
   for (let t = 0; t < TOTAL;) {
     const { game } = frames[Math.max(0, Math.floor((t - INTRO_SECONDS) * FPS))];
     const v = Math.min(Math.max((speedAt(game.s) - 8) / 6, 0), 1);
@@ -30,6 +71,7 @@ async function soundtrack(frames) {
 
 export async function record({ view, track, world, logos, drawMark, onProgress }) {
   const frames = demoFrames(FPS);
+  const voice = await loadVoice();
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
@@ -72,6 +114,7 @@ export async function record({ view, track, world, logos, drawMark, onProgress }
       drawHud(ctx, start, W, H, { logos, bare: true });
       drawIntro(ctx, t, W);
       drawMark(ctx, W, H);
+      drawCaption(ctx, voice, t);
       await video.add(t, 1 / FPS);
       if (i % 30 === 0) onProgress(`intro ${i}/${intro}`);
     }
@@ -84,15 +127,16 @@ export async function record({ view, track, world, logos, drawMark, onProgress }
       drawPopups(ctx, view, track, f.game, scene, f.t, W);
       drawHud(ctx, f.game, W, H, { logos });
       drawMark(ctx, W, H);
+      drawCaption(ctx, voice, INTRO_SECONDS + f.t);
       await video.add(INTRO_SECONDS + i / FPS, 1 / FPS);
       if (i % 30 === 0) onProgress(`${i}/${frames.length}`);
     }
   } finally {
     view.setCaptureSize(null);
   }
-  await audio.add(await soundtrack(frames));
+  await audio.add(await soundtrack(frames, voice));
   await output.finalize();
   const bytes = output.target.buffer;
   const saved = await fetch('/__video', { method: 'POST', body: bytes });
-  return { savedTo: await saved.text(), sizeMB: +(bytes.byteLength / 1e6).toFixed(1), seconds: TOTAL, width: W, height: H, unsettledFrames: unsettled };
+  return { savedTo: await saved.text(), sizeMB: +(bytes.byteLength / 1e6).toFixed(1), seconds: TOTAL, voiceLines: voice.length, width: W, height: H, unsettledFrames: unsettled };
 }
